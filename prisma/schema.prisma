@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  isDeleted    Boolean  @default(false)
+  decks        Deck[]
+
+  @@map("users")
+}
+
+model Deck {
+  id          String         @id @default(cuid())
+  name        String
+  user        User           @relation(fields: [userId], references: [id])
+  visibility  DeckVisibility
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  isDeleted   Boolean        @default(false)
+  tags        String[] // TODO: create Tag table in future
+  userId      String
+  description String
+  cards       Card[]
+
+  @@map("decks")
+}
+
+model Card {
+  id           String   @id @default(cuid())
+  deck         Deck     @relation(fields: [deckId], references: [id])
+  contentFront Json
+  contentBack  Json
+  deckId       String
+  tags         String[] // TODO: create Tag table in future
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  isDeleted    Boolean  @default(false)
+
+  @@map("cards")
+}
+
+enum DeckVisibility {
+  public
+  private
+}
