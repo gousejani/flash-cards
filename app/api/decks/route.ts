@@ -3,24 +3,18 @@ import type { DeckVisibility } from "@prisma/client";
 
 import { createDbContext } from "@/lib/db/db";
 import { serializeDeck } from "@/lib/db/models/decks";
+import { AppRouteRequest, withRoute } from "@/lib/route-handler";
 
 type CreateDeckBody = {
   name?: string;
   visibility?: DeckVisibility;
-  userId?: string;
   description?: string;
   tags?: string[];
 };
 
-export async function GET() {
-  const db = createDbContext();
-  const decks = await db.decks.list();
-  return NextResponse.json({
-    data: decks.map(serializeDeck),
-  });
-}
+export const POST = withRoute(createDeck);
 
-export async function POST(request: Request) {
+export async function createDeck(request: AppRouteRequest) {
   const db = createDbContext();
   let body: CreateDeckBody;
 
@@ -33,9 +27,9 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!body.name || !body.visibility || !body.userId || !body.description) {
+  if (!body.name || !body.visibility || !body.description) {
     return NextResponse.json(
-      { error: "name, visibility, userId and description are required" },
+      { error: "name, visibility and description are required" },
       { status: 400 },
     );
   }
@@ -50,7 +44,7 @@ export async function POST(request: Request) {
   const deck = await db.decks.create({
     name: body.name,
     visibility: body.visibility,
-    userId: body.userId,
+    userId: request.userId!,
     description: body.description,
     tags: body.tags ?? [],
   });

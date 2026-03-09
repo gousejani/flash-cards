@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 
 import { createDbContext } from "@/lib/db/db";
 import { serializeCard } from "@/lib/db/models/cards";
+import { type AppRouteRequest, withRoute } from "@/lib/route-handler";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -14,21 +15,10 @@ type UpdateCardBody = {
   tags?: string[];
 };
 
-export async function GET(_request: Request, context: RouteContext) {
-  const db = createDbContext();
-  const { id } = await context.params;
-  const card = await db.cards.findById(id);
+export const PUT = withRoute(updateCard);
+export const DELETE = withRoute(deleteCard);
 
-  if (!card) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
-
-  return NextResponse.json({
-    data: serializeCard(card),
-  });
-}
-
-export async function PUT(request: Request, context: RouteContext) {
+export async function updateCard(request: AppRouteRequest, context: RouteContext) {
   const db = createDbContext();
   const { id } = await context.params;
   let body: UpdateCardBody;
@@ -42,29 +32,48 @@ export async function PUT(request: Request, context: RouteContext) {
     );
   }
 
+  const existingCard = await db.cards.findByIdWithDeck(id);
+  if (!existingCard) {
+    return NextResponse.json({ error: "Card not found" }, { status: 404 });
+  }
+
+  if (!existingCard.deck) {
+    return NextResponse.json({ error: "Deck not found" }, { status: 404 });
+  }
+
+  if (existingCard.deck.userId !== request.userId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const card = await db.cards.update(id, {
     contentFront: body.contentFront,
     contentBack: body.contentBack,
     tags: body.tags,
   });
 
-  if (!card) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
-
   return NextResponse.json({
-    data: serializeCard(card),
+    data: serializeCard(card!),
   });
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function deleteCard(request: AppRouteRequest, context: RouteContext) {
   const db = createDbContext();
   const { id } = await context.params;
-  const deleted = await db.cards.softDelete(id);
 
-  if (!deleted) {
+  const existingCard = await db.cards.findByIdWithDeck(id);
+  if (!existingCard) {
     return NextResponse.json({ error: "Card not found" }, { status: 404 });
   }
+
+  if (!existingCard.deck) {
+    return NextResponse.json({ error: "Deck not found" }, { status: 404 });
+  }
+
+  if (existingCard.deck.userId !== request.userId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  await db.cards.softDelete(id);
 
   return NextResponse.json({
     success: true,

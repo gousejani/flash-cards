@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 
 import { createDbContext } from "@/lib/db/db";
 import { serializeCard } from "@/lib/db/models/cards";
+import { AppRouteRequest, withRoute } from "@/lib/route-handler";
 
 type CreateCardBody = {
   deckId?: string;
@@ -11,18 +12,9 @@ type CreateCardBody = {
   tags?: string[];
 };
 
-export async function GET(request: Request) {
-  const db = createDbContext();
-  const { searchParams } = new URL(request.url);
-  const deckId = searchParams.get("deckId") ?? undefined;
+export const POST = withRoute(createCard);
 
-  const cards = await db.cards.list(deckId);
-  return NextResponse.json({
-    data: cards.map(serializeCard),
-  });
-}
-
-export async function POST(request: Request) {
+export async function createCard(request: AppRouteRequest) {
   const db = createDbContext();
   let body: CreateCardBody;
 
@@ -40,6 +32,16 @@ export async function POST(request: Request) {
       { error: "deckId, contentFront and contentBack are required" },
       { status: 400 },
     );
+  }
+
+  const deck = await db.decks.findById(body.deckId);
+
+  if (!deck) {
+    return NextResponse.json({ error: "Deck not found" }, { status: 404 });
+  }
+
+  if (deck.userId !== request.userId) {
+    return NextResponse.json({ error: "You're not authorized to update this deck" }, { status: 403 });
   }
 
   const card = await db.cards.create({

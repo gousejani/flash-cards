@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth";
 import { createDbContext } from "@/lib/db/db";
 import { sanitizeUser } from "@/lib/db/models/users";
+import { withRoute } from "@/lib/route-handler";
 
 type CreateUserBody = {
   username?: string;
@@ -12,7 +13,9 @@ type CreateUserBody = {
   password?: string;
 };
 
-export async function POST(request: Request) {
+export const POST = withRoute(createUser);
+
+export async function createUser(request: Request) {
   let body: CreateUserBody;
 
   try {

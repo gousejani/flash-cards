@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { DeckRecord } from "./decks";
 
 export type CardRecord = {
   id: string;
@@ -24,21 +25,34 @@ export type UpdateCardInput = Partial<
 >;
 
 export interface CardRepository {
-  list(deckId?: string): Promise<CardRecord[]>;
+  list(deckId?: string, limit?: number, offset?: number): Promise<CardRecord[]>;
+  countByDeckId(deckId: string): Promise<number>;
   findById(id: string): Promise<CardRecord | null>;
+  findByIdWithDeck(id: string): Promise<CardRecord & { deck: DeckRecord } | null>
   create(input: CreateCardInput): Promise<CardRecord>;
   update(id: string, input: UpdateCardInput): Promise<CardRecord | null>;
   softDelete(id: string): Promise<boolean>;
 }
 
 class PrismaCardRepository implements CardRepository {
-  async list(deckId?: string): Promise<CardRecord[]> {
+  async list(deckId?: string, limit?: number, offset?: number): Promise<CardRecord[]> {
     return prisma.card.findMany({
       where: {
         isDeleted: false,
         ...(deckId ? { deckId } : {}),
       },
       orderBy: { createdAt: "desc" },
+      ...(typeof limit === "number" ? { take: limit } : {}),
+      ...(typeof offset === "number" ? { skip: offset } : {}),
+    });
+  }
+
+  async countByDeckId(deckId: string): Promise<number> {
+    return prisma.card.count({
+      where: {
+        deckId,
+        isDeleted: false,
+      },
     });
   }
 
@@ -48,6 +62,17 @@ class PrismaCardRepository implements CardRepository {
         id,
         isDeleted: false,
       },
+    });
+  }
+  async findByIdWithDeck(id: string): Promise<CardRecord & { deck: DeckRecord } | null> {
+    return prisma.card.findFirst({
+      where: {
+        id,
+        isDeleted: false,
+      },
+      include: {
+        deck: true
+      }
     });
   }
 

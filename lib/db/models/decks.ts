@@ -25,8 +25,17 @@ export type UpdateDeckInput = Partial<
   Pick<CreateDeckInput, "name" | "visibility" | "description" | "tags">
 >;
 
+export type DeckVisibilityFilter = DeckVisibility | "all";
+
 export interface DeckRepository {
-  list(): Promise<DeckRecord[]>;
+  listByUserId(
+    userId: string,
+    options?: {
+      visibility?: DeckVisibilityFilter;
+      limit?: number;
+      offset?: number;
+    },
+  ): Promise<DeckRecord[]>;
   findById(id: string): Promise<DeckRecord | null>;
   create(input: CreateDeckInput): Promise<DeckRecord>;
   update(id: string, input: UpdateDeckInput): Promise<DeckRecord | null>;
@@ -34,10 +43,25 @@ export interface DeckRepository {
 }
 
 class PrismaDeckRepository implements DeckRepository {
-  async list(): Promise<DeckRecord[]> {
+  async listByUserId(
+    userId: string,
+    options?: {
+      visibility?: DeckVisibilityFilter;
+      limit?: number;
+      offset?: number;
+    },
+  ): Promise<DeckRecord[]> {
+    const visibility = options?.visibility ?? "all";
+
     return prisma.deck.findMany({
-      where: { isDeleted: false },
+      where: {
+        userId,
+        isDeleted: false,
+        ...(visibility !== "all" ? { visibility } : {}),
+      },
       orderBy: { createdAt: "desc" },
+      ...(typeof options?.limit === "number" ? { take: options.limit } : {}),
+      ...(typeof options?.offset === "number" ? { skip: options.offset } : {}),
     });
   }
 

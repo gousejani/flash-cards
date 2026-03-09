@@ -3,13 +3,15 @@ import { NextResponse } from "next/server";
 import { createToken, verifyPassword } from "@/lib/auth";
 import { createDbContext } from "@/lib/db/db";
 import { sanitizeUser } from "@/lib/db/models/users";
+import { withRoute } from "@/lib/route-handler";
 
 type LoginBody = {
   username?: string;
   password?: string;
 };
+export const POST = withRoute(login, { isPublic: true });
 
-export async function POST(request: Request) {
+async function login(request: Request) {
   let body: LoginBody;
 
   try {
