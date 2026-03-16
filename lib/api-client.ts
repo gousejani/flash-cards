@@ -65,6 +65,14 @@ export type Card = {
   isDeleted: boolean;
 };
 
+export type CardMeta = {
+  deckId: string,
+  count: number,
+  total: number,
+  limit: number,
+  offset: number
+}
+
 export type LoginResponse = {
   token: string;
   user: UserPublic;
@@ -164,6 +172,7 @@ async function request<T>(
   return rawPayload as T;
 }
 
+
 export const apiClient = {
   get: <T>(path: string, options?: RequestOptions, query?: Record<string, QueryValue>) =>
     request<T>("GET", path, options, query),
@@ -179,8 +188,8 @@ export const apiClient = {
         ...options,
         body: { username, password },
       }),
-    me: (token: string, options?: RequestOptions) =>
-      request<LoginResponse>("GET", "/api/me", { ...options, token }),
+    me: (options?: RequestOptions) =>
+      request<LoginResponse>("GET", "/api/me", { ...options }),
   },
   users: {
     create: (
@@ -208,10 +217,10 @@ export const apiClient = {
         options,
         params
           ? {
-              visibility: params.visibility,
-              limit: params.limit,
-              offset: params.offset,
-            }
+            visibility: params.visibility,
+            limit: params.limit,
+            offset: params.offset,
+          }
           : undefined,
       ),
   },
@@ -233,10 +242,29 @@ export const apiClient = {
         options,
         params
           ? {
-              includeCards: params.includeCards,
-              cardsLimit: params.cardsLimit,
-              cardsOffset: params.cardsOffset,
-            }
+            includeCards: params.includeCards,
+            cardsLimit: params.cardsLimit,
+            cardsOffset: params.cardsOffset,
+          }
+          : undefined,
+      ),
+    getCards: (
+      deckId: string,
+      params?: {
+        limit?: number;
+        offset?: number;
+      },
+      options?: RequestOptions,
+    ) =>
+      request<{ data: Card[], meta: CardMeta }>(
+        "GET",
+        `/api/decks/${deckId}/cards`,
+        options,
+        params
+          ? {
+            limit: params.limit,
+            offset: params.offset,
+          }
           : undefined,
       ),
     create: (
@@ -284,8 +312,8 @@ export const apiClient = {
         tags?: string[];
       },
       options?: RequestOptions,
-    ) => request<{ data: Card }>("PUT", `/api/cards/${cardId}`, { ...options, body }),
+    ) => request<{ data: Card }>("PUT", `/ api / cards / ${cardId} `, { ...options, body }),
     delete: (cardId: string, options?: RequestOptions) =>
-      request<{ success: boolean }>("DELETE", `/api/cards/${cardId}`, options),
+      request<{ success: boolean }>("DELETE", `/ api / cards / ${cardId} `, options),
   },
 };

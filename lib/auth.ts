@@ -1,9 +1,10 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { UserPublic } from "./db/models/users";
 
 type JwtPayload = {
   sub: string;
-  email: string;
+  user: UserPublic;
   iat: number;
   exp: number;
 };
@@ -25,11 +26,11 @@ function sign(data: string): string {
   return createHmac("sha256", JWT_SECRET).update(data).digest("base64url");
 }
 
-export function createToken(sub: string, email: string): string {
+export function createToken(sub: string, user: UserPublic): string {
   const nowInSeconds = Math.floor(Date.now() / 1000);
   const payload: JwtPayload = {
     sub,
-    email,
+    user,
     iat: nowInSeconds,
     exp: nowInSeconds + JWT_TTL_SECONDS,
   };

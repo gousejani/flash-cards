@@ -51,46 +51,17 @@ export function FlashList({ cards }: FlashListProps) {
     <div className="w-full">
       <FlashCard
         key={currentCard.id}
-        question={currentCard.question}
-        answer={currentCard.answer}
+        card={currentCard}
       />
 
       <div className="mt-5 rounded-2xl border border-zinc-200 bg-white/90 p-5 shadow-[0_15px_40px_-30px_rgba(0,0,0,0.6)]">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-zinc-900 px-3 py-1 text-xs font-semibold tracking-wide text-white">
-            {currentCard.deckName}
-          </span>
-          {currentCard.tags.map((tag) => (
-            <span
-              key={`${currentCard.id}-${tag}`}
-              className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button
             type="button"
             onClick={showNextCard}
-            className="rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-500"
+            className="rounded-xl bg-zinc-900 px-4 py-2 font-semibold text-white transition hover:bg-emerald-500"
           >
-            Easy
-          </button>
-          <button
-            type="button"
-            onClick={showNextCard}
-            className="rounded-xl bg-amber-500 px-4 py-2 font-semibold text-white transition hover:bg-amber-400"
-          >
-            Medium
-          </button>
-          <button
-            type="button"
-            onClick={showNextCard}
-            className="rounded-xl bg-rose-600 px-4 py-2 font-semibold text-white transition hover:bg-rose-500"
-          >
-            Hard
+            Next
           </button>
         </div>
       </div>

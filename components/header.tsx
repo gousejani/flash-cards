@@ -1,19 +1,8 @@
 "use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
-import { useAuth } from "@/components/providers/auth-provider";
-
-export function Header() {
-  const router = useRouter();
-  const { isAuthenticated, user, signOut } = useAuth();
-
-  const handleSignOut = () => {
-    signOut();
-    router.push("/");
-  };
-
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function Header({ isAuthenticated, user }: { isAuthenticated: boolean, user: any }) {
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
@@ -34,7 +23,7 @@ export function Header() {
             </Link>
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => console.log('logout')}
               className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700"
             >
               Sign out

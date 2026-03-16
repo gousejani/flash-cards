@@ -42,10 +42,20 @@ async function login(request: Request) {
   if (user.isDeleted) {
     return NextResponse.json({ error: "User is deleted" }, { status: 403 });
   }
+  const userPublic = sanitizeUser(user);
 
-  const token = createToken(user.id, user.email);
-  return NextResponse.json({
-    token,
-    user: sanitizeUser(user),
+  const token = createToken(user.id, userPublic);
+  const response = NextResponse.json({
+    user: userPublic
   });
+
+  response.cookies.set("accessToken", token, {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 60 * 15
+  });
+
+  return response
 }

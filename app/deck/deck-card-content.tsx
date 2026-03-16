@@ -1,98 +1,39 @@
 "use client";
-
-import Link from "next/link";
-import { useEffect, useState } from "react";
-
-import { Deck } from "@/components/deck";
-import { FlashList, type FlashListItem } from "@/components/flash-list";
+import { FlashList, FlashListItem } from "@/components/flash-list";
+import React, { useCallback, useEffect, useState } from "react";
+import { ApiError, apiClient } from "@/lib/api-client";
+import { DeckRecord } from "@/lib/db/models/decks";
 import { useAuth } from "@/components/providers/auth-provider";
-import { ApiError, apiClient, type Deck as DeckData } from "@/lib/api-client";
 
-type DeckPageContentProps = {
-  deckId: string;
+type DeckCardContentProps = {
+  deck: DeckRecord;
 };
 
-function getTextFromContent(content: unknown, fallback: string): string {
-  if (typeof content === "string") {
-    return content;
-  }
-
-  if (content && typeof content === "object") {
-    const candidate = content as { answer?: unknown; description?: unknown };
-    if (typeof candidate.answer === "string" && candidate.answer.trim()) {
-      return candidate.answer;
-    }
-    if (
-      typeof candidate.description === "string" &&
-      candidate.description.trim()
-    ) {
-      return candidate.description;
-    }
-  }
-
-  return fallback;
-}
-
-function mapCardsForFlashList(
-  cards: Array<{
-    id: string;
-    contentFront: unknown;
-    contentBack: unknown;
-    tags: string[];
-  }> | undefined,
-  deckName: string,
-): FlashListItem[] {
-  return (cards ?? []).map((card, index) => ({
-    id: card.id,
-    question: getTextFromContent(card.contentFront, `Card ${index + 1} question`),
-    answer: getTextFromContent(card.contentBack, `Card ${index + 1} answer`),
-    deckName,
-    tags: card.tags ?? [],
-  }));
-}
-
-export function DeckPageContent({ deckId }: DeckPageContentProps) {
+const DeckCardContent = ({ deck }: DeckCardContentProps) => {
   const { user } = useAuth();
-  const [deck, setDeck] = useState<DeckData | null>(null);
-  const [cards, setCards] = useState<FlashListItem[]>([]);
-  const [isLoadingDeck, setIsLoadingDeck] = useState(true);
-  const [deckLoadError, setDeckLoadError] = useState<string | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [frontText, setFrontText] = useState("");
   const [backText, setBackText] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const isOwner = Boolean(user && deck && user.id === deck.userId);
+  const [cards, setCards] = useState<FlashListItem[]>([]);
+
+  const getDeckCards = useCallback(async (deckId: string) => {
+    const { data } = await apiClient.decks.getCards(deckId, { limit: 10, offset: 0 });
+    setCards(mapCardsForFlashList(data, deck.name));
+  }, []);
 
   useEffect(() => {
-    async function loadDeck() {
-      setIsLoadingDeck(true);
-      setDeckLoadError(null);
+    if (user && deck) setIsOwner(deck.userId === user.id);
+  }, [deck, user]);
 
-      try {
-        const response = await apiClient.decks.getById(deckId, {
-          includeCards: true,
-          cardsLimit: 100,
-        });
+  useEffect(() => {
+    if (deck?.id)
+      getDeckCards(deck.id);
+  }, [deck?.id])
 
-        setDeck(response.data);
-        setCards(mapCardsForFlashList(response.data.cards, response.data.name));
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) {
-          setDeckLoadError("Deck not found.");
-        } else if (error instanceof ApiError) {
-          setDeckLoadError(error.message);
-        } else {
-          setDeckLoadError("Unable to load deck.");
-        }
-      } finally {
-        setIsLoadingDeck(false);
-      }
-    }
-
-    void loadDeck();
-  }, [deckId]);
 
   const closeModal = () => {
     if (isSubmitting) {
@@ -113,7 +54,7 @@ export function DeckPageContent({ deckId }: DeckPageContentProps) {
         .filter(Boolean);
 
       const response = await apiClient.cards.create({
-        deckId,
+        deckId: deck.id,
         contentFront: { answer: frontText },
         contentBack: { answer: backText },
         tags,
@@ -146,55 +87,67 @@ export function DeckPageContent({ deckId }: DeckPageContentProps) {
     }
   };
 
-  if (isLoadingDeck) {
-    return (
-      <section className="relative w-full max-w-3xl rounded-2xl border border-zinc-200 bg-white/90 p-8">
-        <p className="text-zinc-600">Loading deck...</p>
-      </section>
-    );
+  function getTextFromContent(content: unknown, fallback: string): string {
+    if (typeof content === "string") {
+      return content;
+    }
+
+    if (content && typeof content === "object") {
+      const candidate = content as { answer?: unknown; description?: unknown };
+      if (typeof candidate.answer === "string" && candidate.answer.trim()) {
+        return candidate.answer;
+      }
+      if (
+        typeof candidate.description === "string" &&
+        candidate.description.trim()
+      ) {
+        return candidate.description;
+      }
+    }
+
+    return fallback;
   }
 
-  if (!deck || deckLoadError) {
-    return (
-      <section className="relative w-full max-w-3xl rounded-2xl border border-zinc-200 bg-white/90 p-8">
-        <p className="text-zinc-700">{deckLoadError ?? "Unable to load deck."}</p>
-        <Link
-          href="/"
-          className="mt-4 inline-flex rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700"
-        >
-          Back to home
-        </Link>
-      </section>
-    );
+  function mapCardsForFlashList(
+    cards:
+      | Array<{
+        id: string;
+        contentFront: unknown;
+        contentBack: unknown;
+        tags: string[];
+      }>
+      | undefined,
+    deckName: string,
+  ): FlashListItem[] {
+    return (cards ?? []).map((card, index) => ({
+      id: card.id,
+      question: getTextFromContent(
+        card.contentFront,
+        `Card ${index + 1} question`,
+      ),
+      answer: getTextFromContent(card.contentBack, `Card ${index + 1} answer`),
+      deckName,
+      tags: card.tags ?? [],
+    }));
   }
 
   return (
     <>
-      <section className="relative w-full max-w-3xl">
-        <div className="mb-3 flex items-center justify-end">
-          {isOwner ? (
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-zinc-900 text-2xl leading-none text-white transition hover:bg-zinc-700"
-              aria-label="Add card"
-              title="Add card"
-            >
-              +
-            </button>
-          ) : null}
-        </div>
+      <div className="mb-3 flex items-center justify-end">
+        {isOwner ? (
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-zinc-900 text-2xl leading-none text-white transition hover:bg-zinc-700"
+            aria-label="Add card"
+            title="Add card"
+          >
+            +
+          </button>
+        ) : null}
 
-        <Deck
-          name={deck.name}
-          description={deck.description}
-          visibility={deck.visibility}
-          tags={deck.tags}
-        />
-
-        <FlashList cards={cards} />
-      </section>
-
+      </div>
+      <FlashList cards={cards} />
       {isModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 px-4">
           <section className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_28px_70px_-35px_rgba(0,0,0,0.7)]">
@@ -284,4 +237,6 @@ export function DeckPageContent({ deckId }: DeckPageContentProps) {
       ) : null}
     </>
   );
-}
+};
+
+export default DeckCardContent;

@@ -1,13 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 
-import { getBearerToken, verifyToken } from "@/lib/auth";
+import { verifyToken } from "@/lib/auth";
 
 export type RouteOptions = {
   isPublic?: boolean;
   isLimited?: boolean;
 };
 
-export type AppRouteRequest = Request & {
+export type AppRouteRequest = NextRequest & {
   userId?: string;
 };
 
@@ -22,7 +22,7 @@ export function withRoute<TContext = unknown>(
   handler: RouteHandler<TContext>,
   options?: RouteOptions,
 ) {
-  return async (request: Request, context: TContext): Promise<Response> => {
+  return async (request: NextRequest, context: TContext): Promise<Response> => {
     if (options?.isPublic) {
       return handler(request as AppRouteRequest, context);
     }
@@ -32,7 +32,7 @@ export function withRoute<TContext = unknown>(
     // Authorization has to be checked in router function
     const isLimited = Boolean(options?.isLimited);
 
-    const token = getBearerToken(request.headers.get("authorization"));
+    const token = request.cookies.get("accessToken")?.value;
     if (!token && !isLimited) {
       return NextResponse.json(
         { error: "Missing or invalid Authorization header" },
