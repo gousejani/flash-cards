@@ -38,7 +38,7 @@ export function FlashCard({ card }: FlashCardProps) {
               ))}
             </div>
           </div>
-          <p className="text-2xl leading-snug font-semibold text-zinc-900">
+          <p className="text-2xl leading-snug font-semibold whitespace-pre-line text-zinc-900">
             {card.question}
           </p>
           <p className="mt-8 text-sm text-zinc-500">Tap to reveal answer</p>
@@ -48,7 +48,7 @@ export function FlashCard({ card }: FlashCardProps) {
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">
             Answer
           </p>
-          <p className="text-2xl leading-snug font-semibold text-emerald-900">
+          <p className="text-2xl leading-snug font-semibold whitespace-pre-line text-emerald-900">
             {card.answer}
           </p>
           <p className="mt-8 text-sm text-emerald-700">Tap again to flip back</p>
