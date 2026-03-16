@@ -30,10 +30,8 @@ export default async function DeckDetailsPage({ params }: DeckDetailsPageProps) 
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(16,185,129,0.25),transparent_30%),radial-gradient(circle_at_80%_0%,rgba(14,116,144,0.18),transparent_35%),linear-gradient(to_bottom_right,#f6f7fb,#f8fafc)]" />
+    <main className="relative flex min-h-screen items-center bg-gray-200 justify-center overflow-hidden px-6 py-16">
       <DeckPageContent deck={deck} />
-      <div>Show deck details</div>
     </main>
   );
 }
