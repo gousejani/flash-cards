@@ -40,6 +40,7 @@ export interface DeckRepository {
   create(input: CreateDeckInput): Promise<DeckRecord>;
   update(id: string, input: UpdateDeckInput): Promise<DeckRecord | null>;
   softDelete(id: string): Promise<boolean>;
+  getPublicDecks(): Promise<DeckRecord[]>;
 }
 
 class PrismaDeckRepository implements DeckRepository {
@@ -116,6 +117,16 @@ class PrismaDeckRepository implements DeckRepository {
     });
 
     return result.count > 0;
+  }
+
+  async getPublicDecks(): Promise<DeckRecord[]> {
+    return prisma.deck.findMany({
+      where: {
+        isDeleted: false,
+        visibility: "public"
+      },
+      orderBy: { createdAt: "desc" },
+    });
   }
 }
 

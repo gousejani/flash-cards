@@ -1,25 +1,18 @@
 import Link from "next/link";
+import DeckSection from "@/components/deck-section";
+import { createDbContext } from "@/lib/db/db";
+import { getSessionUser } from "@/lib/server/session";
 
-import { PublicDeckGrid } from "@/components/public-deck-grid";
-
-const publicDecks = [
-  {
-    id: "js-basic",
-    name: "JavaScript Basics",
-    description: "Learn syntax, operators, and core concepts quickly.",
-    tags: ["javascript", "beginner", "frontend"],
-    cardCount: 28,
-  },
-  {
-    id: "linux-basics",
-    name: "Linux Basics",
-    description: "Memorize commands and practice terminal workflows.",
-    tags: ["linux", "cli", "devops"],
-    cardCount: 22,
-  },
-];
-
-export default function Home() {
+async function getPublicFeatureDecks() {
+  const db = createDbContext();
+  const decks = await db.decks.getPublicDecks();
+  return decks;
+}
+export default async function Home() {
+  const user = await getSessionUser();
+  const buttonText = user ? "Go to Profile" : "Sign in to create decks";
+  const buttonUrl = user ? "/profile" : "/signin";
+  const featuredDecks = await getPublicFeatureDecks();
   return (
     <main className="relative min-h-screen overflow-hidden px-6 py-10 md:py-16">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_0%,rgba(15,118,110,0.22),transparent_35%),radial-gradient(circle_at_90%_5%,rgba(6,182,212,0.20),transparent_35%),linear-gradient(165deg,#f8fafc_10%,#ecfeff_55%,#eef2ff_100%)]" />
@@ -40,16 +33,17 @@ export default function Home() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              href="/deck/js-basic"
+              href="#public-decks"
               className="inline-flex rounded-xl bg-zinc-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700"
             >
               Explore public decks
             </Link>
+
             <Link
-              href="/signin"
+              href={buttonUrl}
               className="inline-flex rounded-xl border border-zinc-300 bg-white px-5 py-3 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
             >
-              Sign in to create decks
+              {buttonText}
             </Link>
           </div>
         </div>
@@ -77,8 +71,9 @@ export default function Home() {
             </p>
           </article>
         </div>
-
-        <PublicDeckGrid decks={publicDecks} />
+        <section id="public-decks">
+          <DeckSection title="Explore Public Decks" decks={featuredDecks} />
+        </section>
       </section>
     </main>
   );

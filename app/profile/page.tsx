@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { ApiError, apiClient } from "@/lib/api-client";
+import DeckSection from "@/components/deck-section";
 
 type UserDeck = {
   id: string;
@@ -16,65 +16,7 @@ type UserDeck = {
   cardCount?: number;
 };
 
-function DeckSection({
-  title,
-  decks,
-}: {
-  title: string;
-  decks: UserDeck[];
-}) {
-  return (
-    <section className="mt-4">
-      <h2 className="mb-4 text-2xl font-black tracking-tight text-zinc-900">
-        {title}
-      </h2>
-      {decks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/80 p-6 text-sm text-zinc-600">
-          No {title.toLowerCase()} available.
-        </div>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {decks.map((deck) => (
-          <article
-            key={deck.id}
-            className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_15px_45px_-35px_rgba(0,0,0,0.7)]"
-          >
-            {deck.cardCount !== undefined ?
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                {deck.cardCount ?? "-"} cards
-              </p>
-              :
-              null
-            }
-            <div className="flex justify-between items-start">
-              <h3 className="mb-2 text-xl font-bold text-zinc-900">{deck.name}</h3>
-              <Link
-                href={`/deck/${deck.id}`}
-                className="text-sm font-semibold text-zinc-900 underline underline-offset-4"
-              >
-                Open deck
-              </Link>
-            </div>
-            <p className="mb-4 text-sm leading-relaxed text-zinc-600">
-              {deck.description}
-            </p>
 
-            <div className="mb-4 flex flex-wrap gap-2">
-              {deck.tags.map((tag) => (
-                <span
-                  key={`${deck.id}-${tag}`}
-                  className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -138,10 +80,11 @@ export default function ProfilePage() {
   if (isLoading || isDecksLoading) {
     return (
       <main className="relative min-h-screen overflow-hidden px-6 py-10 md:py-16">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(16,185,129,0.20),transparent_35%),radial-gradient(circle_at_95%_0%,rgba(14,116,144,0.17),transparent_35%),linear-gradient(to_bottom,#f8fafc,#eef2ff)]" />
         <section className="relative mx-auto w-full max-w-5xl rounded-3xl border border-zinc-200 bg-white/90 p-7 md:p-10">
           <p className="text-zinc-600">Loading profile...</p>
         </section>
-      </main>
+      </main >
     );
   }
 
